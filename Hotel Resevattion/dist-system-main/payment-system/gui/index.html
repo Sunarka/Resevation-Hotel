@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>HorizonStay — Distributed Hotel Reservation System</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+<!-- ================================================================
+     SIDEBAR
+================================================================ -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+        <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        <polyline points="9 22 9 12 15 12 15 22" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">HorizonStay</span>
+      <span class="brand-sub">Distributed System</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <span class="nav-group-label">Overview</span>
+    <a class="nav-link active" data-page="dashboard" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="2"/></svg>
+      Dashboard
+    </a>
+    <a class="nav-link" data-page="reservations" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke="currentColor" stroke-width="2"/><rect x="9" y="3" width="6" height="4" rx="1" stroke="currentColor" stroke-width="2"/><path d="M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Reservations
+      <span class="nav-badge" id="navBadge">0</span>
+    </a>
+    <a class="nav-link" data-page="new-reservation" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      New Reservation
+    </a>
+
+    <span class="nav-group-label" style="margin-top:20px">System</span>
+    <a class="nav-link" data-page="monitoring" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Monitoring
+      <span class="nav-dot-live"></span>
+    </a>
+    <a class="nav-link" data-page="architecture" href="#">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="5" r="3" stroke="currentColor" stroke-width="2"/><circle cx="5" cy="19" r="3" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="19" r="3" stroke="currentColor" stroke-width="2"/><path d="M12 8v4M8.5 16.5L10.5 14M15.5 16.5L13.5 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Architecture
+    </a>
+  </nav>
+
+  <div class="sidebar-system">
+    <div class="sys-row"><span class="sys-key">Algorithm</span><span class="sys-val tag-cyan">Hirschberg–Sinclair</span></div>
+    <div class="sys-row"><span class="sys-key">LB Policy</span><span class="sys-val">Round Robin</span></div>
+    <div class="sys-row"><span class="sys-key">Ring Size</span><span class="sys-val">3 Nodes</span></div>
+    <div class="sys-row"><span class="sys-key">Uptime</span><span class="sys-val uptime" id="uptimeDisplay">00:00:00</span></div>
+  </div>
+</aside>
+
+<!-- ================================================================
+     MAIN
+================================================================ -->
+<div class="main" id="mainContent">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="topbar-l">
+      <button class="hamburger" id="hamburger">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 12h18M3 6h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="topbar-breadcrumb">
+        <span class="bc-root">HorizonStay</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="bc-page" id="bcPage">Dashboard</span>
+      </div>
+    </div>
+    <div class="topbar-r">
+      <div class="leader-pill" id="topbarLeader">
+        <span class="leader-pulse-dot"></span>
+        Leader: <strong id="topbarLeaderName">Node 3</strong>
+      </div>
+      <div class="status-pills">
+        <span class="status-pill green" id="pillRabbit">RabbitMQ</span>
+        <span class="status-pill green" id="pillMySQL">MySQL</span>
+      </div>
+      <button class="topbar-btn" id="refreshTopBtn" title="Refresh">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M3 3v5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="avatar">AD</div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       PAGE: DASHBOARD
+  ============================================================ -->
+  <section class="page active" id="page-dashboard">
+
+    <!-- Hero -->
+    <div class="hero-banner">
+      <div class="hero-content">
+        <div class="hero-eyebrow">Distributed Systems · Final Project</div>
+        <h1 class="hero-title">Hotel Reservation System <span class="hero-tag">Live</span></h1>
+        <p class="hero-desc">Hirschberg–Sinclair leader election running on a 3-node bidirectional ring with RabbitMQ message brokering and MySQL persistence.</p>
+      </div>
+      <div class="hero-ring" aria-hidden="true">
+        <div class="hr-orbit">
+          <div class="hr-node" id="hrN1"><span>N1</span></div>
+          <div class="hr-node leader" id="hrN3"><span>N3</span><div class="crown-icon">👑</div></div>
+          <div class="hr-node" id="hrN2"><span>N2</span></div>
+        </div>
+        <svg class="hr-svg" viewBox="0 0 180 180">
+          <circle cx="90" cy="90" r="65" fill="none" stroke="rgba(6,182,212,0.12)" stroke-width="1" stroke-dasharray="3 5"/>
+          <circle cx="90" cy="90" r="65" fill="none" stroke="rgba(6,182,212,0.3)" stroke-width="1.5" stroke-dasharray="220 999" stroke-linecap="round" class="ring-progress"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stat-row">
+      <div class="stat-card" style="--d:0ms">
+        <div class="sc-icon c-cyan">
+          <svg viewBox="0 0 24 24" fill="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div class="sc-body">
+          <span class="sc-label">Current Leader</span>
+          <span class="sc-val" id="scLeader">Node 3</span>
+        </div>
+        <span class="sc-badge cyan">Elected</span>
+      </div>
+      <div class="stat-card" style="--d:60ms">
+        <div class="sc-icon c-green">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div class="sc-body">
+          <span class="sc-label">Total Reservations</span>
+          <span class="sc-val" id="scTotal">0</span>
+        </div>
+        <span class="sc-trend up" id="scTrend">+12%</span>
+      </div>
+      <div class="stat-card" style="--d:120ms">
+        <div class="sc-icon c-purple">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="sc-body">
+          <span class="sc-label">Active Workers</span>
+          <span class="sc-val">3 / 3</span>
+        </div>
+        <span class="sc-badge green">All Online</span>
+      </div>
+      <div class="stat-card" style="--d:180ms">
+        <div class="sc-icon c-orange">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div class="sc-body">
+          <span class="sc-label">RabbitMQ Status</span>
+          <span class="sc-val">Connected</span>
+        </div>
+        <span class="sc-badge green">Running</span>
+      </div>
+      <div class="stat-card" style="--d:240ms">
+        <div class="sc-icon c-blue">
+          <svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="5" rx="9" ry="3" stroke="currentColor" stroke-width="2"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" stroke="currentColor" stroke-width="2"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div class="sc-body">
+          <span class="sc-label">Database Status</span>
+          <span class="sc-val">MySQL</span>
+        </div>
+        <span class="sc-badge green">Connected</span>
+      </div>
+    </div>
+
+    <!-- Bottom Two-Col -->
+    <div class="dash-cols">
+      <!-- Recent Reservations -->
+      <div class="dash-col wide">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Recent Reservations</div>
+            <a class="panel-link" data-page="reservations" href="#">View all →</a>
+          </div>
+          <div id="dashTable"></div>
+        </div>
+      </div>
+      <!-- Activity Feed -->
+      <div class="dash-col narrow">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Activity Log</div>
+            <span class="live-dot-wrap"><span class="live-dot"></span>Live</span>
+          </div>
+          <div class="activity-feed" id="activityFeed"></div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============================================================
+       PAGE: RESERVATIONS
+  ============================================================ -->
+  <section class="page" id="page-reservations">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">All Reservations</h2>
+        <p class="page-sub">Complete list of all guest reservations in the distributed system.</p>
+      </div>
+      <button class="btn-primary" onclick="goToPage('new-reservation')">+ New Reservation</button>
+    </div>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <svg class="sb-icon" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="2"/></svg>
+        <input type="text" id="searchQ" class="search-inp" placeholder="Search guest, room, or ID…"/>
+      </div>
+      <select id="filterType" class="filter-sel">
+        <option value="">All Room Types</option>
+        <option>Standard</option>
+        <option>Deluxe</option>
+        <option>Suite</option>
+        <option>Presidential</option>
+      </select>
+    </div>
+
+    <div class="panel" id="reservationPanel"></div>
+  </section>
+
+  <!-- ============================================================
+       PAGE: NEW RESERVATION
+  ============================================================ -->
+  <section class="page" id="page-new-reservation">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">New Reservation</h2>
+        <p class="page-sub">Submit a new guest reservation into the distributed system.</p>
+      </div>
+    </div>
+
+    <div class="form-layout">
+      <!-- Form -->
+      <div class="form-panel">
+        <div class="form-panel-head">
+          <div class="fp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg></div>
+          <div><div class="fp-title">Guest Information</div><div class="fp-sub">All fields required</div></div>
+        </div>
+        <div class="form-fields">
+          <div class="field full">
+            <label class="flabel">Guest Name</label>
+            <input type="text" id="guestName" class="finput" placeholder="e.g. Budi Santoso"/>
+          </div>
+          <div class="field">
+            <label class="flabel">Room Type</label>
+            <div class="sel-wrap">
+              <select id="roomType" class="finput">
+                <option value="">Select type…</option>
+                <option>Standard</option>
+                <option>Deluxe</option>
+                <option>Suite</option>
+                <option>Presidential</option>
+              </select>
+              <svg class="sel-arr" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+          <div class="field">
+            <label class="flabel">Check-in Date</label>
+            <input type="date" id="checkIn" class="finput"/>
+          </div>
+          <div class="field">
+            <label class="flabel">Check-out Date</label>
+            <input type="date" id="checkOut" class="finput"/>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-ghost" onclick="resetForm()">Clear</button>
+          <button class="btn-primary" id="submitBtn" onclick="reserveRoom()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M22 2L11 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M22 2L15 22l-4-9-9-4 20-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            Reserve Room
+          </button>
+        </div>
+      </div>
+
+      <!-- System Flow -->
+      <div class="flow-panel">
+        <div class="flow-panel-head">Request Flow</div>
+        <div class="flow-steps" id="flowSteps">
+          <div class="flow-step idle" data-step="0">
+            <div class="fs-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="fs-body"><div class="fs-label">Client</div><div class="fs-val">Browser</div></div>
+            <div class="fs-status">Idle</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-step idle" data-step="1">
+            <div class="fs-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+            <div class="fs-body"><div class="fs-label">Load Balancer</div><div class="fs-val">Round Robin</div></div>
+            <div class="fs-status">Idle</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-step idle" data-step="2">
+            <div class="fs-icon"><svg viewBox="0 0 24 24" fill="none"><rect x="2" y="7" width="20" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M16 3h.01M8 3h.01M12 3h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+            <div class="fs-body"><div class="fs-label">Worker Node</div><div class="fs-val" id="flowWorker">Node ?</div></div>
+            <div class="fs-status">Idle</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-step idle" data-step="3">
+            <div class="fs-icon"><svg viewBox="0 0 24 24" fill="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" stroke="currentColor" stroke-width="2"/></svg></div>
+            <div class="fs-body"><div class="fs-label">Leader</div><div class="fs-val">Node 3 (payment-3)</div></div>
+            <div class="fs-status">Idle</div>
+          </div>
+          <div class="flow-arrow">↓</div>
+          <div class="flow-step idle" data-step="4">
+            <div class="fs-icon"><svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="5" rx="9" ry="3" stroke="currentColor" stroke-width="2"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" stroke="currentColor" stroke-width="2"/></svg></div>
+            <div class="fs-body"><div class="fs-label">Database</div><div class="fs-val">MySQL</div></div>
+            <div class="fs-status">Idle</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE: MONITORING
+  ============================================================ -->
+  <section class="page" id="page-monitoring">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">System Monitoring</h2>
+        <p class="page-sub">Real-time health of the distributed system components.</p>
+      </div>
+      <span class="live-dot-wrap large"><span class="live-dot"></span>Live Monitoring</span>
+    </div>
+
+    <!-- HS Status -->
+    <div class="mon-section-label">Hirschberg–Sinclair Election</div>
+    <div class="hs-card">
+      <div class="hs-left">
+        <div class="hs-algo-badge">H–S</div>
+        <div>
+          <div class="hs-algo-name">Hirschberg–Sinclair Algorithm</div>
+          <div class="hs-algo-desc">Bidirectional ring · O(n log n) messages · Phase-based probe/reply</div>
+        </div>
+        <div class="hs-result">
+          <div class="hs-result-label">Elected Leader</div>
+          <div class="hs-result-val" id="monLeader">Node 3</div>
+        </div>
+      </div>
+      <div class="hs-phases">
+        <div class="hs-phase done">
+          <div class="hp-num">Phase 0</div>
+          <div class="hp-hop">hop = 1</div>
+          <div class="hp-status done">✓ Done</div>
+        </div>
+        <div class="hs-phase-arrow">→</div>
+        <div class="hs-phase done">
+          <div class="hp-num">Phase 1</div>
+          <div class="hp-hop">hop = 2</div>
+          <div class="hp-status done">✓ Done</div>
+        </div>
+        <div class="hs-phase-arrow">→</div>
+        <div class="hs-phase elected">
+          <div class="hp-num">Phase 2</div>
+          <div class="hp-hop">hop = 4</div>
+          <div class="hp-status elected">👑 Leader</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Node Grid -->
+    <div class="mon-section-label">Worker Nodes</div>
+    <div class="node-mon-grid">
+      <div class="node-mon-card">
+        <div class="nmc-header">
+          <div class="nmc-id">01</div>
+          <div class="nmc-info">
+            <div class="nmc-name">payment-1</div>
+            <div class="nmc-role">Follower · :9001</div>
+          </div>
+          <span class="nmc-status online">Online</span>
+        </div>
+        <div class="nmc-metrics">
+          <div class="nmc-metric"><div class="nm-val" id="n1req">127</div><div class="nm-lbl">Requests</div></div>
+          <div class="nmc-metric"><div class="nm-val">4ms</div><div class="nm-lbl">Latency</div></div>
+          <div class="nmc-metric"><div class="nm-val">34%</div><div class="nm-lbl">CPU</div></div>
+        </div>
+        <div class="nmc-bar-wrap"><div class="nmc-bar" style="width:34%"></div></div>
+        <div class="nmc-ring-info">CW → payment-2 &nbsp;|&nbsp; CCW → payment-3</div>
+      </div>
+      <div class="node-mon-card">
+        <div class="nmc-header">
+          <div class="nmc-id">02</div>
+          <div class="nmc-info">
+            <div class="nmc-name">payment-2</div>
+            <div class="nmc-role">Follower · :9002</div>
+          </div>
+          <span class="nmc-status online">Online</span>
+        </div>
+        <div class="nmc-metrics">
+          <div class="nmc-metric"><div class="nm-val" id="n2req">203</div><div class="nm-lbl">Requests</div></div>
+          <div class="nmc-metric"><div class="nm-val">6ms</div><div class="nm-lbl">Latency</div></div>
+          <div class="nmc-metric"><div class="nm-val">51%</div><div class="nm-lbl">CPU</div></div>
+        </div>
+        <div class="nmc-bar-wrap"><div class="nmc-bar" style="width:51%"></div></div>
+        <div class="nmc-ring-info">CW → payment-3 &nbsp;|&nbsp; CCW → payment-1</div>
+      </div>
+      <div class="node-mon-card leader-card">
+        <div class="nmc-header">
+          <div class="nmc-id leader-id">03</div>
+          <div class="nmc-info">
+            <div class="nmc-name">payment-3 <span class="crown-sm">👑</span></div>
+            <div class="nmc-role">Leader · :9003</div>
+          </div>
+          <span class="nmc-status leader-s">Leader</span>
+        </div>
+        <div class="nmc-metrics">
+          <div class="nmc-metric"><div class="nm-val" id="n3req">891</div><div class="nm-lbl">Requests</div></div>
+          <div class="nmc-metric"><div class="nm-val">3ms</div><div class="nm-lbl">Latency</div></div>
+          <div class="nmc-metric"><div class="nm-val">88%</div><div class="nm-lbl">CPU</div></div>
+        </div>
+        <div class="nmc-bar-wrap"><div class="nmc-bar leader-bar" style="width:88%"></div></div>
+        <div class="nmc-ring-info">CW → payment-1 &nbsp;|&nbsp; CCW → payment-2</div>
+      </div>
+    </div>
+
+    <!-- Infrastructure -->
+    <div class="mon-section-label">Infrastructure</div>
+    <div class="infra-grid">
+      <div class="infra-card">
+        <div class="infra-icon rabbit">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" stroke="currentColor" stroke-width="2"/><polyline points="3.27 6.96 12 12.01 20.73 6.96" stroke="currentColor" stroke-width="2"/><line x1="12" y1="22.08" x2="12" y2="12" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div class="infra-body">
+          <div class="infra-name">RabbitMQ</div>
+          <div class="infra-detail">amqp://rabbitmq:5672</div>
+          <div class="infra-meta">Queue: payment_queue · 0 pending</div>
+        </div>
+        <div class="infra-status-wrap">
+          <span class="infra-status green">Connected</span>
+          <div class="infra-metric"><span id="mqMessages">1,284</span> messages processed</div>
+        </div>
+      </div>
+      <div class="infra-card">
+        <div class="infra-icon mysql">
+          <svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="5" rx="9" ry="3" stroke="currentColor" stroke-width="2"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <div class="infra-body">
+          <div class="infra-name">MySQL Database</div>
+          <div class="infra-detail">mysql://mysql:3306/hotel_db</div>
+          <div class="infra-meta">Table: reservations · InnoDB</div>
+        </div>
+        <div class="infra-status-wrap">
+          <span class="infra-status green">Connected</span>
+          <div class="infra-metric"><span id="dbRows">0</span> rows stored</div>
+        </div>
+      </div>
+      <div class="infra-card">
+        <div class="infra-icon lb">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="infra-body">
+          <div class="infra-name">Load Balancer</div>
+          <div class="infra-detail">nginx:80 → :9001/:9002/:9003</div>
+          <div class="infra-meta">Policy: Round Robin · 3 upstreams</div>
+        </div>
+        <div class="infra-status-wrap">
+          <span class="infra-status green">Active</span>
+          <div class="infra-metric"><span id="lbRequests">421</span> total routed</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PAGE: ARCHITECTURE
+  ============================================================ -->
+  <section class="page" id="page-architecture">
+    <div class="page-head">
+      <div>
+        <h2 class="page-title">System Architecture</h2>
+        <p class="page-sub">Visual overview of the distributed system topology.</p>
+      </div>
+    </div>
+
+    <!-- Arch Diagram -->
+    <div class="arch-grid">
+      <div class="arch-panel">
+        <div class="arch-panel-title">Request Flow Architecture</div>
+        <div class="arch-diagram">
+          <div class="arch-node client">
+            <div class="an-icon">🖥️</div>
+            <div class="an-label">Client</div>
+            <div class="an-sub">Browser / API</div>
+          </div>
+          <div class="arch-arrow-v animated"><span>HTTP POST /reservations</span></div>
+          <div class="arch-node lb-node">
+            <div class="an-icon">⚖️</div>
+            <div class="an-label">Load Balancer</div>
+            <div class="an-sub">Nginx · Round Robin</div>
+          </div>
+          <div class="arch-arrow-v animated"><span>Route to Worker</span></div>
+          <div class="arch-workers">
+            <div class="arch-node worker" id="awN1">
+              <div class="an-icon">🔧</div>
+              <div class="an-label">Worker 1</div>
+              <div class="an-sub">payment-1:9001</div>
+              <div class="an-role">Follower</div>
+            </div>
+            <div class="arch-node worker leader-worker" id="awN3">
+              <div class="an-icon">👑</div>
+              <div class="an-label">Worker 3</div>
+              <div class="an-sub">payment-3:9003</div>
+              <div class="an-role">Leader</div>
+            </div>
+            <div class="arch-node worker" id="awN2">
+              <div class="an-icon">🔧</div>
+              <div class="an-label">Worker 2</div>
+              <div class="an-sub">payment-2:9002</div>
+              <div class="an-role">Follower</div>
+            </div>
+          </div>
+          <div class="arch-arrow-v animated"><span>Persist Data</span></div>
+          <div class="arch-node db-node">
+            <div class="an-icon">🗄️</div>
+            <div class="an-label">MySQL Database</div>
+            <div class="an-sub">hotel_db · reservations table</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="arch-panel">
+        <div class="arch-panel-title">Payment Ring — Hirschberg–Sinclair</div>
+        <div class="ring-diagram">
+          <div class="ring-canvas">
+            <svg class="ring-bg-svg" viewBox="0 0 320 320">
+              <!-- Outer ring -->
+              <circle cx="160" cy="160" r="120" fill="none" stroke="rgba(6,182,212,0.08)" stroke-width="1"/>
+              <!-- CW arrows -->
+              <path d="M160,40 A120,120 0 0 1 264,220" fill="none" stroke="rgba(6,182,212,0.25)" stroke-width="1.5" stroke-dasharray="8 4" marker-end="url(#cw)"/>
+              <path d="M264,220 A120,120 0 0 1 56,220" fill="none" stroke="rgba(6,182,212,0.25)" stroke-width="1.5" stroke-dasharray="8 4" marker-end="url(#cw)"/>
+              <path d="M56,220 A120,120 0 0 1 160,40" fill="none" stroke="rgba(6,182,212,0.25)" stroke-width="1.5" stroke-dasharray="8 4" marker-end="url(#cw)"/>
+              <!-- CCW arrows (inner, dimmer) -->
+              <path d="M160,52 A108,108 0 0 0 55,212" fill="none" stroke="rgba(139,92,246,0.2)" stroke-width="1" stroke-dasharray="4 6" marker-end="url(#ccw)"/>
+              <path d="M55,212 A108,108 0 0 0 265,212" fill="none" stroke="rgba(139,92,246,0.2)" stroke-width="1" stroke-dasharray="4 6" marker-end="url(#ccw)"/>
+              <path d="M265,212 A108,108 0 0 0 160,52" fill="none" stroke="rgba(139,92,246,0.2)" stroke-width="1" stroke-dasharray="4 6" marker-end="url(#ccw)"/>
+              <defs>
+                <marker id="cw" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="rgba(6,182,212,0.6)"/>
+                </marker>
+                <marker id="ccw" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+                  <path d="M0,0 L7,3.5 L0,7 Z" fill="rgba(139,92,246,0.5)"/>
+                </marker>
+              </defs>
+            </svg>
+            <div class="rn-node top" id="rnTop">
+              <div class="rn-id">N1</div>
+              <div class="rn-name">payment-1</div>
+              <div class="rn-role">Follower</div>
+            </div>
+            <div class="rn-node bot-right leader-rn" id="rnBotR">
+              <div class="rn-crown">👑</div>
+              <div class="rn-id">N3</div>
+              <div class="rn-name">payment-3</div>
+              <div class="rn-role">Leader</div>
+            </div>
+            <div class="rn-node bot-left" id="rnBotL">
+              <div class="rn-id">N2</div>
+              <div class="rn-name">payment-2</div>
+              <div class="rn-role">Follower</div>
+            </div>
+            <div class="ring-legend">
+              <span class="rl-item cyan">— CW (Clockwise)</span>
+              <span class="rl-item purple">— CCW (Counter-clockwise)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- RabbitMQ + MySQL Row -->
+        <div class="infra-mini-row">
+          <div class="infra-mini">
+            <div class="im-icon rabbit">MQ</div>
+            <div class="im-body">
+              <div class="im-name">RabbitMQ</div>
+              <div class="im-sub">payment_queue</div>
+            </div>
+            <span class="im-dot green"></span>
+          </div>
+          <div class="infra-mini">
+            <div class="im-icon mysql">DB</div>
+            <div class="im-body">
+              <div class="im-name">MySQL</div>
+              <div class="im-sub">hotel_db</div>
+            </div>
+            <span class="im-dot green"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /main -->
+
+<!-- ================================================================
+     SUCCESS MODAL
+================================================================ -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal-box" id="modalBox">
+    <div class="modal-success-icon">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M22 11.08V12a10 10 0 11-5.93-9.14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><polyline points="22 4 12 14.01 9 11.01" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="modal-title">Reservation Confirmed</div>
+    <div class="modal-desc">Request successfully routed through the distributed cluster and persisted to MySQL.</div>
+    <div class="modal-receipt" id="modalReceipt"></div>
+    <div class="modal-btns">
+      <button class="btn-ghost" onclick="closeModal()">Close</button>
+      <button class="btn-primary" onclick="goToPage('reservations'); closeModal()">View Reservations</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-box">
+    <div class="spin-ring"></div>
+    <div class="loading-text" id="loadingText">Processing…</div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

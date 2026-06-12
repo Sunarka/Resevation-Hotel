@@ -1,0 +1,217 @@
+# docker-compose.yml — Hotel Reservation System: Payment Service
+#
+# Ring topology (bidirectional):
+#   CW  : payment-1 → payment-2 → payment-3 → payment-1
+#   CCW : payment-1 → payment-3 → payment-2 → payment-1
+#
+# Env vars:
+#   NODE_NAME    — nama container (dipakai untuk SELF_URL)
+#   NODE_ID      — integer unik; node dengan ID terbesar menjadi leader
+#   NEXT_NODE    — tetangga CW  (clockwise)
+#   PREV_NODE    — tetangga CCW (counter-clockwise)
+#   TOTAL_NODES  — ukuran ring; dipakai untuk victory condition (2^phase >= TOTAL_NODES)
+#   RABBITMQ_HOST — hostname RabbitMQ di dalam jaringan Docker
+version: "3.9"
+
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: hotel_db
+      MYSQL_USER: hotel
+      MYSQL_PASSWORD: hotel123
+
+    ports:
+      - "3307:3306"
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    networks:
+      - hotel_net
+
+    restart: always
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin
+
+    ports:
+      - "8080:80"
+
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+
+    depends_on:
+      - mysql
+
+    networks:
+      - hotel_net
+
+    restart: always
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - hotel_net
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  payment-1:
+    build:
+      context: .
+      dockerfile: dockerfile
+    command: python payment_service.py
+    container_name: payment-1
+    hostname: payment-1
+    environment:
+      NODE_NAME: payment-1
+      NODE_ID: "1"
+      NEXT_NODE: payment-2
+      PREV_NODE: payment-3
+      TOTAL_NODES: "3"
+      RABBITMQ_HOST: rabbitmq
+    ports:
+      - "9001:9000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - hotel_net
+    restart: on-failure
+
+  payment-2:
+    build:
+      context: .
+      dockerfile: dockerfile
+    command: python payment_service.py
+    container_name: payment-2
+    hostname: payment-2
+    environment:
+      NODE_NAME: payment-2
+      NODE_ID: "2"
+      NEXT_NODE: payment-3
+      PREV_NODE: payment-1
+      TOTAL_NODES: "3"
+      RABBITMQ_HOST: rabbitmq
+    ports:
+      - "9002:9000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - hotel_net
+    restart: on-failure
+
+  payment-3:
+    build:
+      context: .
+      dockerfile: dockerfile
+    command: python payment_service.py
+    container_name: payment-3
+    hostname: payment-3
+    environment:
+      NODE_NAME: payment-3
+      NODE_ID: "3"
+      NEXT_NODE: payment-1
+      PREV_NODE: payment-2
+      TOTAL_NODES: "3"
+      RABBITMQ_HOST: rabbitmq
+    ports:
+      - "9003:9000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks:
+      - hotel_net
+    restart: on-failure
+
+  worker1:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    container_name: worker1
+    environment:
+      WORKER_NAME: Worker1
+    depends_on:
+      - mysql
+    networks:
+      - hotel_net
+    restart: on-failure
+
+  worker2:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    container_name: worker2
+    environment:
+      WORKER_NAME: Worker2
+    depends_on:
+      - mysql
+    networks:
+      - hotel_net
+    restart: on-failure
+
+  worker3:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    container_name: worker3
+    environment:
+      WORKER_NAME: Worker3
+    depends_on:
+      - mysql
+    networks:
+      - hotel_net
+    restart: on-failure
+
+  load-balancer:
+    build:
+      context: ./load-balancer
+      dockerfile: Dockerfile
+    container_name: load-balancer
+    ports:
+      - "9090:7000"
+    depends_on:
+      - worker1
+      - worker2
+      - worker3
+    networks:
+      - hotel_net
+    restart: on-failure
+
+  locust:
+    image: locustio/locust
+    container_name: locust
+    volumes:
+      - ./locust:/mnt/locust
+    command: >
+      -f /mnt/locust/locustfile.py
+      --host=http://load-balancer:7000
+    ports:
+      - "8089:8089"
+    depends_on:
+      - load-balancer
+    networks:
+      - hotel_net
+    restart: on-failure
+
+networks:
+  hotel_net:
+    driver: bridge
+
+volumes:
+  mysql_data:
